@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Analytics - Fitness Tracker</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; }
+        .content-wrapper { background: rgba(255,255,255,0.95); backdrop-filter: blur(10px); border-radius: 20px; margin: 20px 0; }
+        .analytics-card { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 15px; transition: transform 0.3s; }
+        .analytics-card:hover { transform: translateY(-5px); }
+        .stat-box { background: rgba(255,255,255,0.2); border-radius: 15px; padding: 20px; text-align: center; }
+        .btn-gradient { background: linear-gradient(45deg, #667eea, #764ba2); border: none; }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="/dashboard">Fitness Tracker</a>
+            <div class="navbar-nav">
+                <a class="nav-link" href="/workouts">Workouts</a>
+                <a class="nav-link" href="/activities">Activities</a>
+                <a class="nav-link active" href="/analytics">Analytics</a>
+                <a class="nav-link" href="/feedback">Feedback</a>
+            </div>
+        </div>
+    </nav>
+    
+    <div class="container">
+        <div class="content-wrapper p-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2 class="fw-bold"><i class="fas fa-chart-line me-2 text-info"></i>Analytics Dashboard</h2>
+                <button class="btn btn-gradient text-white rounded-pill px-4" onclick="generateReport()">
+                    <i class="fas fa-chart-bar me-2"></i>Generate Report
+                </button>
+            </div>
+            <div id="alert-container"></div>
+            <div id="reportsList"></div>
+        </div>
+    </div>
+
+    <script>
+        function generateReport() {
+            const today = new Date().toISOString().split('T')[0];
+            
+            fetch(`/api/analytics/report/1?reportDate=${today}`, {
+                method: 'POST'
+            })
+            .then(response => {
+                if (response.ok) {
+                    showAlert('Report generated successfully!', 'success');
+                    setTimeout(() => loadReports(), 1000);
+                } else {
+                    showAlert('Failed to generate report. Please try again.', 'danger');
+                }
+            });
+        }
+
+        function showAlert(message, type) {
+            const alertContainer = document.getElementById('alert-container');
+            alertContainer.innerHTML = `<div class="alert alert-${type} alert-dismissible fade show" role="alert">
+                <i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-triangle'} me-2"></i>${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>`;
+        }
+
+        function loadReports() {
+            fetch('/api/analytics/reports/1')
+            .then(response => response.json())
+            .then(reports => {
+                const reportsList = document.getElementById('reportsList');
+                if (reports.length === 0) {
+                    reportsList.innerHTML = '<div class="text-center text-muted"><i class="fas fa-chart-line fa-3x mb-3"></i><p>No reports generated yet. Generate your first report!</p></div>';
+                } else {
+                    reportsList.innerHTML = reports.map(report => `
+                        <div class="card analytics-card mb-4">
+                            <div class="card-body">
+                                <div class="text-center mb-4">
+                                    <i class="fas fa-chart-line fa-3x mb-2"></i>
+                                    <h4 class="card-title">Progress Report</h4>
+                                    <p class="mb-0">${new Date(report.reportDate).toLocaleDateString()}</p>
+                                </div>
+                                <div class="row g-3">
+                                    <div class="col-md-4">
+                                        <div class="stat-box">
+                                            <i class="fas fa-dumbbell fa-2x mb-3"></i>
+                                            <h3 class="fw-bold">${report.totalWorkouts}</h3>
+                                            <p class="mb-0">Total Workouts</p>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="stat-box">
+                                            <i class="fas fa-clock fa-2x mb-3"></i>
+                                            <h3 class="fw-bold">${report.totalDuration}</h3>
+                                            <p class="mb-0">Minutes Trained</p>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="stat-box">
+                                            <i class="fas fa-fire fa-2x mb-3"></i>
+                                            <h3 class="fw-bold">${Math.round(report.totalCalories)}</h3>
+                                            <p class="mb-0">Calories Burned</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            })
+            .catch(() => {
+                document.getElementById('reportsList').innerHTML = '<div class="alert alert-warning">Failed to load reports</div>';
+            });
+        }
+
+        loadReports();
+    </script>
+</body>
+</html>
